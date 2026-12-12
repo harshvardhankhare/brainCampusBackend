@@ -60,19 +60,11 @@ public class ReportCardService {
 
         List<StudentResult> results =
                 studentResultRepository
-                        .findAllByStudentIdAndTenantId(
+                        .findReportCardResults(
                                 studentId,
-                                tenantId
-                        )
-                        .stream()
-                        .filter(result -> !result.getDeleted())
-                        .filter(result ->
-                                result.getExamSubject()
-                                        .getExam()
-                                        .getId()
-                                        .equals(examId)
-                        )
-                        .toList();
+                                tenantId,
+                                examId
+                        );
 
         if (results.isEmpty()) {
             throw new ResourceNotFoundException(

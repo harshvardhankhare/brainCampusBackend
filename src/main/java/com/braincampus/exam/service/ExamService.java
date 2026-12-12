@@ -1,6 +1,7 @@
 package com.braincampus.exam.service;
 import com.braincampus.exam.dto.ExamRequest;
 import com.braincampus.exam.dto.ExamResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.exam.entity.Exam;
 import com.braincampus.exam.repository.ExamRepository;
 import com.braincampus.exception.DuplicateResourceException;
@@ -10,6 +11,7 @@ import com.braincampus.schoolClass.repository.SchoolClassRepository;
 import com.braincampus.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -71,20 +73,16 @@ public class ExamService {
     }
 
     @Transactional(readOnly = true)
-    public List<ExamResponse> getAll() {
+    public PageResponse<ExamResponse> getAll(Pageable pageable) {
 
         Long tenantId = SecurityUtils.getCurrentTenantId();
 
-        return examRepository
-                .findAllByTenantId(tenantId)
-                .stream()
-                .filter(exam -> !exam.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(examRepository.findAllByTenantIdAndDeletedFalse(tenantId, pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)
-    public List<ExamResponse> getByClass(Long classId) {
+    public PageResponse<ExamResponse> getByClass(Long classId, Pageable pageable) {
 
         Long tenantId = SecurityUtils.getCurrentTenantId();
 
@@ -99,15 +97,8 @@ public class ExamService {
                         )
                 );
 
-        return examRepository
-                .findAllBySchoolClassIdAndTenantId(
-                        classId,
-                        tenantId
-                )
-                .stream()
-                .filter(exam -> !exam.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(examRepository.findAllBySchoolClassIdAndTenantIdAndDeletedFalse(classId, tenantId, pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)

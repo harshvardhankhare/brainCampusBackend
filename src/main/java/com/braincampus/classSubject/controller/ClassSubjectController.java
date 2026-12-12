@@ -3,6 +3,7 @@ import com.braincampus.classSubject.dto.ClassSubjectRequest;
 import com.braincampus.classSubject.dto.ClassSubjectResponse;
 import com.braincampus.classSubject.service.ClassSubjectService;
 import com.braincampus.common.dto.ApiResponse;
+import com.braincampus.student.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -10,6 +11,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import java.util.List;
 
 @RestController
@@ -41,11 +45,12 @@ public class ClassSubjectController {
 
     @GetMapping
    // @PreAuthorize("hasAuthority('VIEW_CLASS_SUBJECT')")
-    public ResponseEntity<ApiResponse<List<ClassSubjectResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<PageResponse<ClassSubjectResponse>>> getAll(
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        List<ClassSubjectResponse> response = classSubjectService.getAll();
+        PageResponse<ClassSubjectResponse> response = classSubjectService.getAll(pageable);
         return ResponseEntity.ok(
-                ApiResponse.<List<ClassSubjectResponse>>builder()
+                ApiResponse.<PageResponse<ClassSubjectResponse>>builder()
                         .success(true)
                         .message("Class subjects fetched successfully")
                         .data(response)
@@ -73,15 +78,16 @@ public class ClassSubjectController {
 
     @GetMapping("/class/{classId}")
     @PreAuthorize("hasAuthority('VIEW_CLASS_SUBJECT')")
-    public ResponseEntity<ApiResponse<List<ClassSubjectResponse>>> getByClass(
-            @PathVariable Long classId
+    public ResponseEntity<ApiResponse<PageResponse<ClassSubjectResponse>>> getByClass(
+            @PathVariable Long classId,
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
 
-        List<ClassSubjectResponse> response =
-                classSubjectService.getByClass(classId);
+        PageResponse<ClassSubjectResponse> response =
+                classSubjectService.getByClass(classId, pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<ClassSubjectResponse>>builder()
+                ApiResponse.<PageResponse<ClassSubjectResponse>>builder()
                         .success(true)
                         .message("Class subjects fetched successfully")
                         .data(response)
@@ -91,15 +97,16 @@ public class ClassSubjectController {
 
     @GetMapping("/subject/{subjectId}")
     @PreAuthorize("hasAuthority('VIEW_CLASS_SUBJECT')")
-    public ResponseEntity<ApiResponse<List<ClassSubjectResponse>>> getBySubject(
-            @PathVariable Long subjectId
+    public ResponseEntity<ApiResponse<PageResponse<ClassSubjectResponse>>> getBySubject(
+            @PathVariable Long subjectId,
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
 
-        List<ClassSubjectResponse> response =
-                classSubjectService.getBySubject(subjectId);
+        PageResponse<ClassSubjectResponse> response =
+                classSubjectService.getBySubject(subjectId, pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<ClassSubjectResponse>>builder()
+                ApiResponse.<PageResponse<ClassSubjectResponse>>builder()
                         .success(true)
                         .message("Subject classes fetched successfully")
                         .data(response)

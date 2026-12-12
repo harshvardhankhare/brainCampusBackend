@@ -5,6 +5,7 @@ import com.braincampus.auth.entity.User;
 import com.braincampus.auth.repository.UserRepository;
 import com.braincampus.classSubject.dto.ClassSubjectRequest;
 import com.braincampus.classSubject.dto.ClassSubjectResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.classSubject.entity.ClassSubject;
 import com.braincampus.classSubject.repository.ClassSubjectRepository;
 import com.braincampus.exception.DuplicateResourceException;
@@ -17,6 +18,8 @@ import com.braincampus.subject.repository.SubjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import org.springframework.transaction.annotation.Transactional;
 import com.braincampus.teacher.entity.Teacher;
 import com.braincampus.teacher.repository.TeacherRepository;
@@ -115,21 +118,17 @@ public class ClassSubjectService {
     }
 
     @Transactional(readOnly = true)
-    public List<ClassSubjectResponse> getAll() {
+    public PageResponse<ClassSubjectResponse> getAll(Pageable pageable) {
 
         Tenant tenant = getCurrentTenant();
 
-        return classSubjectRepository
-                .findAllByTenantId(tenant.getId())
-                .stream()
-                .filter(cs -> !cs.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(classSubjectRepository.findAllByTenantIdAndDeletedFalse(tenant.getId(), pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)
-    public List<ClassSubjectResponse> getByClass(
-            Long classId
+    public PageResponse<ClassSubjectResponse> getByClass(
+            Long classId, Pageable pageable
     ) {
 
         Tenant tenant = getCurrentTenant();
@@ -145,20 +144,13 @@ public class ClassSubjectService {
                         )
                 );
 
-        return classSubjectRepository
-                .findAllBySchoolClassIdAndTenantId(
-                        classId,
-                        tenant.getId()
-                )
-                .stream()
-                .filter(cs -> !cs.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(classSubjectRepository.findAllBySchoolClassIdAndTenantIdAndDeletedFalse(classId, tenant.getId(), pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)
-    public List<ClassSubjectResponse> getBySubject(
-            Long subjectId
+    public PageResponse<ClassSubjectResponse> getBySubject(
+            Long subjectId, Pageable pageable
     ) {
 
         Tenant tenant = getCurrentTenant();
@@ -174,15 +166,8 @@ public class ClassSubjectService {
                         )
                 );
 
-        return classSubjectRepository
-                .findAllBySubjectIdAndTenantId(
-                        subjectId,
-                        tenant.getId()
-                )
-                .stream()
-                .filter(cs -> !cs.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(classSubjectRepository.findAllBySubjectIdAndTenantIdAndDeletedFalse(subjectId, tenant.getId(), pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)
