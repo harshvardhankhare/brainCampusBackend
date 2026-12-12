@@ -1,10 +1,13 @@
 package com.braincampus.student.service;
-import com.braincampus.exception.DuplicateResourceException;
-import com.braincampus.exception.ResourceNotFoundException;
-import com.braincampus.exception.ForbiddenException;
-import com.braincampus.common.enums.RoleType;
+
 import com.braincampus.academicYear.entity.StudentEnrollment;
 import com.braincampus.academicYear.repository.StudentEnrollmentRepository;
+import com.braincampus.common.enums.RoleType;
+import com.braincampus.exception.DuplicateResourceException;
+import com.braincampus.exception.ForbiddenException;
+import com.braincampus.exception.ResourceNotFoundException;
+import com.braincampus.schoolClass.entity.SchoolClass;
+import com.braincampus.schoolClass.repository.SchoolClassRepository;
 import com.braincampus.security.SecurityUtils;
 import com.braincampus.student.dto.PageResponse;
 import com.braincampus.student.dto.StudentRequest;
@@ -12,16 +15,28 @@ import com.braincampus.student.dto.StudentResponse;
 import com.braincampus.student.entity.Student;
 import com.braincampus.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.braincampus.schoolClass.entity.SchoolClass;
-import com.braincampus.schoolClass.repository.SchoolClassRepository;
-import org.springframework.data.domain.Pageable;
+import static com.braincampus.config.RedisCacheConfig.STUDENT_CACHE;
+import static com.braincampus.config.RedisCacheConfig.STUDENT_ME_CACHE;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class StudentService {
+
+    // SpEL fragments: every cache key is prefixed with the tenant id
+    // so one school can never read another school's cached data.
+    private static final String TENANT =
+            "T(com.braincampus.security.SecurityUtils).getCurrentTenantId()";
+    private static final String CURRENT_EMAIL =
+            "T(com.braincampus.security.SecurityUtils).getCurrentUser().getUser().getEmail()"
+                    + ".toLowerCase()";
 
     private final StudentRepository studentRepository;
     private final SchoolClassRepository schoolClassRepository;
@@ -35,21 +50,12 @@ public class StudentService {
                 request.getRoleNumber(),
                 tenantId
         )) {
-            throw new DuplicateResourceException(
-                    "Role number already exists"
-            );
+            throw new DuplicateResourceException("Role number already exists");
         }
-        SchoolClass schoolClass =
-                schoolClassRepository
-                        .findByIdAndTenantId(
-                                request.getClassId(),
-                                tenantId
-                        )
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Class not found"
-                                )
-                        );
+
+        SchoolClass schoolClass = schoolClassRepository
+                .findByIdAndTenantId(request.getClassId(), tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
 
         Student student = new Student();
 
@@ -64,9 +70,7 @@ public class StudentService {
         student.setParentPhone(request.getParentPhone());
         student.setActive(true);
         student.setSchoolClass(schoolClass);
-        student.setTenant(
-                SecurityUtils.getCurrentUser().getUser().getTenant()
-        );
+        student.setTenant(SecurityUtils.getCurrentUser().getUser().getTenant());
 
         student = studentRepository.save(student);
 
@@ -79,6 +83,9 @@ public class StudentService {
             String academicYear,
             Pageable pageable
     ) {
+        // Paged/filtered lists are intentionally not cached:
+        // the key space (class x year x page x sort) is large and
+        // invalidation would be noisy. See notes if you want to add it.
         Long tenantId = SecurityUtils.getCurrentTenantId();
 
         if (classId != null || academicYear != null) {
@@ -131,21 +138,20 @@ public class StudentService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = STUDENT_CACHE, key = TENANT + " + ':' + #id")
     public StudentResponse getById(Long id) {
 
         Long tenantId = SecurityUtils.getCurrentTenantId();
 
         Student student = studentRepository
                 .findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Student not found"
-                        ));
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
 
         return mapToResponse(student);
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = STUDENT_ME_CACHE, key = TENANT + " + ':' + " + CURRENT_EMAIL)
     public StudentResponse getCurrentStudentDetails() {
         var currentUser = SecurityUtils.getCurrentUser().getUser();
         if (currentUser.getRole().getName() != RoleType.STUDENT) {
@@ -160,6 +166,11 @@ public class StudentService {
         return mapToResponse(student);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = STUDENT_CACHE, key = TENANT + " + ':' + #id"),
+            // "my details" is keyed by email, which may change on update
+            @CacheEvict(cacheNames = STUDENT_ME_CACHE, allEntries = true)
+    })
     public StudentResponse update(
             Long id,
             StudentRequest request
@@ -169,32 +180,19 @@ public class StudentService {
 
         Student student = studentRepository
                 .findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Student not found"
-                        ));
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
 
         if (!student.getRoleNumber().equals(request.getRoleNumber())
                 && studentRepository.existsByRoleNumberAndTenantId(
                 request.getRoleNumber(),
                 tenantId
         )) {
-
-            throw new DuplicateResourceException(
-                    "Role number already exists"
-            );
+            throw new DuplicateResourceException("Role number already exists");
         }
-        SchoolClass schoolClass =
-                schoolClassRepository
-                        .findByIdAndTenantId(
-                                request.getClassId(),
-                                tenantId
-                        )
-                        .orElseThrow(() ->
-                                new ResourceNotFoundException(
-                                        "Class not found"
-                                )
-                        );
+
+        SchoolClass schoolClass = schoolClassRepository
+                .findByIdAndTenantId(request.getClassId(), tenantId)
+                .orElseThrow(() -> new ResourceNotFoundException("Class not found"));
 
         student.setRoleNumber(request.getRoleNumber());
         student.setFirstName(request.getFirstName());
@@ -211,16 +209,17 @@ public class StudentService {
         return mapToResponse(student);
     }
 
+    @Caching(evict = {
+            @CacheEvict(cacheNames = STUDENT_CACHE, key = TENANT + " + ':' + #id"),
+            @CacheEvict(cacheNames = STUDENT_ME_CACHE, allEntries = true)
+    })
     public void delete(Long id) {
 
         Long tenantId = SecurityUtils.getCurrentTenantId();
 
         Student student = studentRepository
                 .findByIdAndTenantId(id, tenantId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Student not found"
-                        ));
+                .orElseThrow(() -> new ResourceNotFoundException("Student not found"));
 
         studentRepository.delete(student);
     }
