@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Collection;
 
 public interface FeePaymentRepository
         extends JpaRepository<FeePayment, Long> {
@@ -25,6 +26,18 @@ public interface FeePaymentRepository
     BigDecimal findTotalPaidByTenantIdAndStudentFeeId(
             @Param("tenantId") Long tenantId,
             @Param("studentFeeId") Long studentFeeId
+    );
+
+    @Query("""
+            SELECT p.studentFee.id, COALESCE(SUM(p.amount), 0)
+            FROM FeePayment p
+            WHERE p.tenant.id = :tenantId
+            AND p.studentFee.id IN :studentFeeIds
+            GROUP BY p.studentFee.id
+            """)
+    List<Object[]> findPaidTotalsByTenantIdAndStudentFeeIdIn(
+            @Param("tenantId") Long tenantId,
+            @Param("studentFeeIds") Collection<Long> studentFeeIds
     );
 
     @Query("""
@@ -52,17 +65,6 @@ public interface FeePaymentRepository
     );
 
 
-    @Query("""
-            SELECT COALESCE(SUM(p.amount), 0)
-            FROM FeePayment p
-            WHERE p.tenant.id = :tenantId
-            AND p.paymentDate BETWEEN :startDate AND :endDate
-            """)
-    BigDecimal findTotalCollectedForPeriod(
-            @Param("tenantId") Long tenantId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
-    );
     @Query("""
         SELECT p.paymentMethod, COALESCE(SUM(p.amount), 0)
         FROM FeePayment p

@@ -1,6 +1,7 @@
 package com.braincampus.management.dashboard.controller;
 import com.braincampus.common.dto.ApiResponse;
 import com.braincampus.management.dashboard.dto.DashboardResponse;
+import com.braincampus.management.dashboard.dto.EntityCountsResponse;
 import com.braincampus.management.dashboard.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,6 +17,17 @@ import java.time.LocalDate;
 public class DashboardController {
 
     private final DashboardService dashboardService;
+
+    @GetMapping("/counts")
+    @PreAuthorize("hasAuthority('VIEW_DASHBOARD')")
+    public ResponseEntity<ApiResponse<EntityCountsResponse>> getEntityCounts() {
+        EntityCountsResponse response = dashboardService.getEntityCounts();
+        return ResponseEntity.ok(ApiResponse.<EntityCountsResponse>builder()
+                .success(true)
+                .message("Entity counts fetched successfully")
+                .data(response)
+                .build());
+    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('VIEW_DASHBOARD')")
