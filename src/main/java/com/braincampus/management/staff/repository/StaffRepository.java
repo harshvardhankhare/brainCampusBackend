@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface StaffRepository extends JpaRepository<Staff, Long> {
 
+    long countByTenantIdAndDeletedFalse(Long tenantId);
+
     List<Staff> findAllByTenantId(Long tenantId);
 
     List<Staff> findAllByTenantIdAndType(

@@ -3,12 +3,16 @@ import com.braincampus.common.dto.ApiResponse;
 import com.braincampus.exam.dto.ExamRequest;
 import com.braincampus.exam.dto.ExamResponse;
 import com.braincampus.exam.service.ExamService;
+import com.braincampus.student.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 
 import java.util.List;
 
@@ -41,13 +45,14 @@ public class ExamController {
 
     @GetMapping
     //@PreAuthorize("hasAuthority('VIEW_EXAM')")
-    public ResponseEntity<ApiResponse<List<ExamResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<PageResponse<ExamResponse>>> getAll(
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        List<ExamResponse> response =
-                examService.getAll();
+        PageResponse<ExamResponse> response =
+                examService.getAll(pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<ExamResponse>>builder()
+                ApiResponse.<PageResponse<ExamResponse>>builder()
                         .success(true)
                         .message("Exams fetched successfully")
                         .data(response)
@@ -75,15 +80,16 @@ public class ExamController {
 
     @GetMapping("/class/{classId}")
    // @PreAuthorize("hasAuthority('VIEW_EXAM')")
-    public ResponseEntity<ApiResponse<List<ExamResponse>>> getByClass(
-            @PathVariable Long classId
+    public ResponseEntity<ApiResponse<PageResponse<ExamResponse>>> getByClass(
+            @PathVariable Long classId,
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
 
-        List<ExamResponse> response =
-                examService.getByClass(classId);
+        PageResponse<ExamResponse> response =
+                examService.getByClass(classId, pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<ExamResponse>>builder()
+                ApiResponse.<PageResponse<ExamResponse>>builder()
                         .success(true)
                         .message("Class exams fetched successfully")
                         .data(response)

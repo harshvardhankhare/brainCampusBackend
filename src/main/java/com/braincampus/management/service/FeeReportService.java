@@ -44,6 +44,7 @@ public class FeeReportService {
                         classId,
                         month
                 );
+        Map<Long, BigDecimal> paidByFeeId = loadPaidTotals(tenantId, fees);
 
         BigDecimal totalFees = BigDecimal.ZERO;
         BigDecimal totalPaid = BigDecimal.ZERO;
@@ -64,16 +65,7 @@ public class FeeReportService {
                     fee.getStudent().getId()
             );
 
-            BigDecimal paid =
-                    feePaymentRepository
-                            .findTotalPaidByTenantIdAndStudentFeeId(
-                                    tenantId,
-                                    fee.getId()
-                            );
-
-            if (paid == null) {
-                paid = BigDecimal.ZERO;
-            }
+            BigDecimal paid = paidByFeeId.getOrDefault(fee.getId(), BigDecimal.ZERO);
 
             totalPaid =
                     totalPaid.add(paid);
@@ -175,6 +167,7 @@ public class FeeReportService {
                         classId,
                         month
                 );
+        Map<Long, BigDecimal> paidByFeeId = loadPaidTotals(tenantId, fees);
 
         /*
          * Group all fees belonging to the same student.
@@ -211,16 +204,7 @@ public class FeeReportService {
                             fee.getAmount()
                     );
 
-            BigDecimal paid =
-                    feePaymentRepository
-                            .findTotalPaidByTenantIdAndStudentFeeId(
-                                    tenantId,
-                                    fee.getId()
-                            );
-
-            if (paid == null) {
-                paid = BigDecimal.ZERO;
-            }
+            BigDecimal paid = paidByFeeId.getOrDefault(fee.getId(), BigDecimal.ZERO);
 
             summary.totalPaid =
                     summary.totalPaid.add(paid);
@@ -287,6 +271,18 @@ public class FeeReportService {
         }
 
         return result;
+    }
+
+    private Map<Long, BigDecimal> loadPaidTotals(Long tenantId, List<StudentFee> fees) {
+        if (fees.isEmpty()) {
+            return Collections.emptyMap();
+        }
+        Map<Long, BigDecimal> totals = new HashMap<>();
+        feePaymentRepository.findPaidTotalsByTenantIdAndStudentFeeIdIn(
+                tenantId,
+                fees.stream().map(StudentFee::getId).toList()
+        ).forEach(row -> totals.put((Long) row[0], (BigDecimal) row[1]));
+        return totals;
     }
 
     private List<StudentFee> getFilteredFees(

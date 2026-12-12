@@ -6,12 +6,14 @@ import com.braincampus.auth.entity.User;
 import com.braincampus.auth.repository.UserRepository;
 import com.braincampus.schoolClass.dto.SchoolClassRequest;
 import com.braincampus.schoolClass.dto.SchoolClassResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.schoolClass.entity.SchoolClass;
 import com.braincampus.schoolClass.repository.SchoolClassRepository;
 import com.braincampus.security.userDetails.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
@@ -55,21 +57,15 @@ public class SchoolClassService {
     }
 
     @Transactional(readOnly = true)
-    public List<SchoolClassResponse> getAll(String academicYear) {
+    public PageResponse<SchoolClassResponse> getAll(String academicYear, Pageable pageable) {
 
         Tenant tenant = getCurrentTenant();
 
-        List<SchoolClass> classes = academicYear == null || academicYear.isBlank()
-                ? schoolClassRepository.findAllByTenantId(tenant.getId())
-                : schoolClassRepository.findAllByAcademicYearAndTenantId(
-                        academicYear,
-                        tenant.getId()
-                );
+        var classes = academicYear == null || academicYear.isBlank()
+                ? schoolClassRepository.findAllByTenantIdAndDeletedFalse(tenant.getId(), pageable)
+                : schoolClassRepository.findAllByAcademicYearAndTenantIdAndDeletedFalse(academicYear, tenant.getId(), pageable);
 
-        return classes
-                .stream()
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(classes.map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)

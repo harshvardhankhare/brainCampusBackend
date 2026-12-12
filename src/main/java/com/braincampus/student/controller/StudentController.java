@@ -21,6 +21,18 @@ public class StudentController {
 
     private final StudentService studentService;
 
+    @GetMapping("/me")
+    public ResponseEntity<ApiResponse<StudentResponse>> getMyDetails() {
+        StudentResponse student = studentService.getCurrentStudentDetails();
+        return ResponseEntity.ok(
+                ApiResponse.<StudentResponse>builder()
+                        .success(true)
+                        .message("Student details fetched successfully")
+                        .data(student)
+                        .build()
+        );
+    }
+
     @PostMapping
     @PreAuthorize("hasAuthority('CREATE_STUDENT')")
     public ResponseEntity<ApiResponse<StudentResponse>> create(

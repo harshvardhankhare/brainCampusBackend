@@ -116,6 +116,20 @@ public class StudentFeeController {
         );
     }
 
+    @GetMapping("/student/{studentId}/my-fees")
+    public ResponseEntity<ApiResponse<List<StudentFeeResponse>>> getMyStudentFees(
+            @PathVariable Long studentId
+    ) {
+        List<StudentFeeResponse> fees = feeService.getOwnStudentFees(studentId);
+        return ResponseEntity.ok(
+                ApiResponse.<List<StudentFeeResponse>>builder()
+                        .success(true)
+                        .message("Student fees fetched successfully")
+                        .data(fees)
+                        .build()
+        );
+    }
+
     @GetMapping("/student/{studentId}/academic-year")
     @PreAuthorize("hasAuthority('VIEW_STUDENT')")
     public ResponseEntity<ApiResponse<List<StudentFeeResponse>>> getStudentFeesByAcademicYear(

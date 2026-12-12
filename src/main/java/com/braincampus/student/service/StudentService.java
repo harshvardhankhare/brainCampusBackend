@@ -1,6 +1,8 @@
 package com.braincampus.student.service;
 import com.braincampus.exception.DuplicateResourceException;
 import com.braincampus.exception.ResourceNotFoundException;
+import com.braincampus.exception.ForbiddenException;
+import com.braincampus.common.enums.RoleType;
 import com.braincampus.academicYear.entity.StudentEnrollment;
 import com.braincampus.academicYear.repository.StudentEnrollmentRepository;
 import com.braincampus.security.SecurityUtils;
@@ -139,6 +141,21 @@ public class StudentService {
                         new ResourceNotFoundException(
                                 "Student not found"
                         ));
+
+        return mapToResponse(student);
+    }
+
+    @Transactional(readOnly = true)
+    public StudentResponse getCurrentStudentDetails() {
+        var currentUser = SecurityUtils.getCurrentUser().getUser();
+        if (currentUser.getRole().getName() != RoleType.STUDENT) {
+            throw new ForbiddenException("This endpoint is only available to student accounts");
+        }
+
+        Student student = studentRepository
+                .findFirstByTenant_IdAndEmailIgnoreCaseAndActiveTrue(
+                        currentUser.getTenant().getId(), currentUser.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("Student record not found for this account"));
 
         return mapToResponse(student);
     }

@@ -2,6 +2,7 @@ package com.braincampus.teacher.controller;
 import com.braincampus.common.dto.ApiResponse;
 import com.braincampus.teacher.dto.TeacherRequest;
 import com.braincampus.teacher.dto.TeacherResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.teacher.service.TeacherService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import java.util.List;
 
 @RestController
@@ -40,13 +44,14 @@ public class TeacherController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('VIEW_TEACHER')")
-    public ResponseEntity<ApiResponse<List<TeacherResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<PageResponse<TeacherResponse>>> getAll(
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        List<TeacherResponse> teachers =
-                teacherService.getAll();
+        PageResponse<TeacherResponse> teachers =
+                teacherService.getAll(pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<TeacherResponse>>builder()
+                ApiResponse.<PageResponse<TeacherResponse>>builder()
                         .success(true)
                         .message("Teachers fetched successfully")
                         .data(teachers)

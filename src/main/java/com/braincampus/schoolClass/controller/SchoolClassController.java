@@ -3,12 +3,16 @@ import com.braincampus.common.dto.ApiResponse;
 import com.braincampus.schoolClass.dto.SchoolClassRequest;
 import com.braincampus.schoolClass.dto.SchoolClassResponse;
 import com.braincampus.schoolClass.service.SchoolClassService;
+import com.braincampus.student.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import java.util.List;
 
 @RestController
@@ -40,15 +44,16 @@ public class SchoolClassController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('VIEW_CLASS')")
-    public ResponseEntity<ApiResponse<List<SchoolClassResponse>>> getAll(
-            @RequestParam(required = false) String academicYear
+    public ResponseEntity<ApiResponse<PageResponse<SchoolClassResponse>>> getAll(
+            @RequestParam(required = false) String academicYear,
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable
     ) {
 
-        List<SchoolClassResponse> classes =
-                schoolClassService.getAll(academicYear);
+        PageResponse<SchoolClassResponse> classes =
+                schoolClassService.getAll(academicYear, pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<SchoolClassResponse>>builder()
+                ApiResponse.<PageResponse<SchoolClassResponse>>builder()
                         .success(true)
                         .message("Classes fetched successfully")
                         .data(classes)

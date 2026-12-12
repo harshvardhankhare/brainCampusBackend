@@ -7,11 +7,13 @@ import com.braincampus.exception.ResourceNotFoundException;
 import com.braincampus.security.userDetails.CustomUserDetails;
 import com.braincampus.subject.dto.SubjectRequest;
 import com.braincampus.subject.dto.SubjectResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.subject.entity.Subject;
 import com.braincampus.subject.repository.SubjectRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 
@@ -49,16 +51,12 @@ public class SubjectService {
     }
 
     @Transactional(readOnly = true)
-    public List<SubjectResponse> getAll() {
+    public PageResponse<SubjectResponse> getAll(Pageable pageable) {
 
         Tenant tenant = getCurrentTenant();
 
-        return subjectRepository
-                .findAllByTenantId(tenant.getId())
-                .stream()
-                .filter(subject -> !subject.getDeleted())
-                .map(this::mapToResponse)
-                .toList();
+        return PageResponse.from(subjectRepository.findAllByTenantIdAndDeletedFalse(tenant.getId(), pageable)
+                .map(this::mapToResponse));
     }
 
     @Transactional(readOnly = true)

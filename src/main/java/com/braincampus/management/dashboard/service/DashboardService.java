@@ -3,6 +3,12 @@ import com.braincampus.management.dashboard.dto.DashboardExpenseSummary;
 import com.braincampus.management.dashboard.dto.DashboardFeeSummary;
 import com.braincampus.management.dashboard.dto.DashboardResponse;
 import com.braincampus.management.dashboard.dto.DashboardSalarySummary;
+import com.braincampus.management.dashboard.dto.EntityCountsResponse;
+import com.braincampus.teacher.repository.TeacherRepository;
+import com.braincampus.subject.repository.SubjectRepository;
+import com.braincampus.schoolClass.repository.SchoolClassRepository;
+import com.braincampus.exam.repository.ExamRepository;
+import com.braincampus.classSubject.repository.ClassSubjectRepository;
 import com.braincampus.management.repository.ExpenseRepository;
 import com.braincampus.management.repository.SalaryPaymentRepository;
 import com.braincampus.management.repository.SalaryStructureRepository;
@@ -20,6 +26,8 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.Map;
+import java.util.HashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +36,11 @@ public class DashboardService {
 
     private final StudentRepository studentRepository;
     private final StaffRepository staffRepository;
+    private final TeacherRepository teacherRepository;
+    private final SubjectRepository subjectRepository;
+    private final SchoolClassRepository schoolClassRepository;
+    private final ExamRepository examRepository;
+    private final ClassSubjectRepository classSubjectRepository;
 
     private final StudentFeeRepository studentFeeRepository;
     private final FeePaymentRepository feePaymentRepository;
@@ -36,6 +49,18 @@ public class DashboardService {
     private final SalaryPaymentRepository salaryPaymentRepository;
 
     private final ExpenseRepository expenseRepository;
+
+    public EntityCountsResponse getEntityCounts() {
+        Long tenantId = SecurityUtils.getCurrentTenantId();
+        return EntityCountsResponse.builder()
+                .totalStudents(studentRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .totalTeachers(teacherRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .totalSubjects(subjectRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .totalClasses(schoolClassRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .totalExams(examRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .totalClassSubjects(classSubjectRepository.countByTenantIdAndDeletedFalse(tenantId))
+                .build();
+    }
 
     public DashboardResponse getDashboard(
             LocalDate startDate,
@@ -49,19 +74,8 @@ public class DashboardService {
         }
 
         Long tenantId = SecurityUtils.getCurrentTenantId();
-        long totalStudents =
-                studentRepository
-                        .findAllByTenantId(tenantId)
-                        .stream()
-                        .filter(s -> !s.getDeleted())
-                        .count();
-
-        long totalStaff =
-                staffRepository
-                        .findAllByTenantId(tenantId)
-                        .stream()
-                        .filter(s -> !s.getDeleted())
-                        .count();
+        long totalStudents = studentRepository.countByTenantIdAndDeletedFalse(tenantId);
+        long totalStaff = staffRepository.countByTenantIdAndDeletedFalse(tenantId);
 
         // =========================
         // FEES
@@ -86,6 +100,14 @@ public class DashboardService {
                         .filter(f -> !f.getDeleted())
                         .toList();
 
+        Map<Long, BigDecimal> paidByFeeId = new HashMap<>();
+        if (!fees.isEmpty()) {
+            feePaymentRepository.findPaidTotalsByTenantIdAndStudentFeeIdIn(
+                    tenantId,
+                    fees.stream().map(StudentFee::getId).toList()
+            ).forEach(row -> paidByFeeId.put((Long) row[0], (BigDecimal) row[1]));
+        }
+
         BigDecimal totalFees =
                 BigDecimal.ZERO;
 
@@ -97,6 +119,7 @@ public class DashboardService {
 
         Set<Long> fullyPaidStudents =
                 new HashSet<>();
+        Set<Long> studentsWithPendingFees = new HashSet<>();
 
         for (StudentFee fee : fees) {
 
@@ -105,23 +128,16 @@ public class DashboardService {
                             fee.getAmount()
                     );
 
-            feeStudents.add(
-                    fee.getStudent().getId()
-            );
+            Long feeStudentId = fee.getStudent().getId();
+            feeStudents.add(feeStudentId);
 
-            BigDecimal paid =
-                    feePaymentRepository
-                            .findTotalPaidByTenantIdAndStudentFeeId(
-                                    tenantId,
-                                    fee.getId()
-                            );
-
-            if (paid == null) {
-                paid = BigDecimal.ZERO;
-            }
+            BigDecimal paid = paidByFeeId.getOrDefault(fee.getId(), BigDecimal.ZERO);
 
             totalPaid =
                     totalPaid.add(paid);
+            if (paid.compareTo(fee.getAmount()) < 0) {
+                studentsWithPendingFees.add(feeStudentId);
+            }
         }
 
         /*
@@ -143,45 +159,8 @@ public class DashboardService {
         /*
          * Determine students whose complete fee balance is zero.
          */
-        for (Long studentId : feeStudents) {
-
-            List<StudentFee> studentFees =
-                    fees.stream()
-                            .filter(f ->
-                                    f.getStudent()
-                                            .getId()
-                                            .equals(studentId)
-                            )
-                            .toList();
-
-            boolean fullyPaid = true;
-
-            for (StudentFee fee : studentFees) {
-
-                BigDecimal paid =
-                        feePaymentRepository
-                                .findTotalPaidByTenantIdAndStudentFeeId(
-                                        tenantId,
-                                        fee.getId()
-                                );
-
-                if (paid == null) {
-                    paid = BigDecimal.ZERO;
-                }
-
-                if (paid.compareTo(
-                        fee.getAmount()
-                ) < 0) {
-
-                    fullyPaid = false;
-                    break;
-                }
-            }
-
-            if (fullyPaid) {
-                fullyPaidStudents.add(studentId);
-            }
-        }
+        fullyPaidStudents.addAll(feeStudents);
+        fullyPaidStudents.removeAll(studentsWithPendingFees);
 
         DashboardFeeSummary feeSummary =
                 DashboardFeeSummary.builder()

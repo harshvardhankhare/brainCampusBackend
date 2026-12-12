@@ -2,6 +2,7 @@ package com.braincampus.subject.controller;
 import com.braincampus.common.dto.ApiResponse;
 import com.braincampus.subject.dto.SubjectRequest;
 import com.braincampus.subject.dto.SubjectResponse;
+import com.braincampus.student.dto.PageResponse;
 import com.braincampus.subject.service.SubjectService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import java.util.List;
 
 @RestController
@@ -40,13 +44,14 @@ public class SubjectController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('VIEW_SUBJECT')")
-    public ResponseEntity<ApiResponse<List<SubjectResponse>>> getAll() {
+    public ResponseEntity<ApiResponse<PageResponse<SubjectResponse>>> getAll(
+            @PageableDefault(page = 0, size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        List<SubjectResponse> subjects =
-                subjectService.getAll();
+        PageResponse<SubjectResponse> subjects =
+                subjectService.getAll(pageable);
 
         return ResponseEntity.ok(
-                ApiResponse.<List<SubjectResponse>>builder()
+                ApiResponse.<PageResponse<SubjectResponse>>builder()
                         .success(true)
                         .message("Subjects fetched successfully")
                         .data(subjects)

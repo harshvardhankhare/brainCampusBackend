@@ -1,6 +1,8 @@
 package com.braincampus.student.fees.service;
 import com.braincampus.exception.DuplicateResourceException;
 import com.braincampus.exception.ResourceNotFoundException;
+import com.braincampus.exception.ForbiddenException;
+import com.braincampus.common.enums.RoleType;
 import com.braincampus.schoolClass.entity.SchoolClass;
 import com.braincampus.schoolClass.repository.SchoolClassRepository;
 import com.braincampus.security.SecurityUtils;
@@ -180,6 +182,29 @@ public class StudentFeeService {
 
         return feeRepository
                 .findAllByTenantIdAndStudentId(tenantId, student.getId())
+                .stream()
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentFeeResponse> getOwnStudentFees(Long studentId) {
+        var currentUser = SecurityUtils.getCurrentUser().getUser();
+        if (currentUser.getRole().getName() != RoleType.STUDENT) {
+            throw new ForbiddenException("This endpoint is only available to student accounts");
+        }
+
+        Student ownStudent = studentRepository
+                .findFirstByTenant_IdAndEmailIgnoreCaseAndActiveTrue(
+                        currentUser.getTenant().getId(), currentUser.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("Student record not found for this account"));
+
+        if (!ownStudent.getId().equals(studentId)) {
+            throw new ForbiddenException("You can only view your own fees");
+        }
+
+        return feeRepository
+                .findAllByTenantIdAndStudentId(currentUser.getTenant().getId(), ownStudent.getId())
                 .stream()
                 .map(this::mapToResponse)
                 .toList();
