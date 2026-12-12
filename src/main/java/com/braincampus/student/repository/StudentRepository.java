@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface StudentRepository extends JpaRepository<Student, Long> {
+    long countByTenantIdAndDeletedFalse(Long tenantId);
     Page<Student> findAllByTenantId(Long tenantId, Pageable pageable);
     Optional<Student> findByIdAndTenantId(Long id, Long tenantId);
     Optional<Student> findByRoleNumberAndTenantId(String roleNumber, Long tenantId);
