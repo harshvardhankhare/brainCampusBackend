@@ -1,0 +1,62 @@
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: braincampus-postgres
+    environment:
+      POSTGRES_DB: braincampus
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "Harsh@123"
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d braincampus"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: braincampus-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    build: .
+    container_name: braincampus-backend
+    ports:
+      - "127.0.0.1:8080:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/braincampus
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: "Harsh@123"
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+# for redis only
+# docker compose up -d postgres redis
+
+# to stop
+# docker compose stop
+
+# to start all services
+# docker compose up -d
+# docker compose up -d --build
