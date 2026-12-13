@@ -9,6 +9,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @EntityGraph(attributePaths = {"tenant", "role", "role.permissions"})
     Optional<User> findByEmailAndTenant_Id(String email, Long tenantId);
+    Optional<User> findByIdAndTenantId(Long id, Long tenantId);
     boolean existsByEmailAndTenant_Id(String email, Long tenantId);
     Optional<User> findByEmailAndTenant_SchoolCode(String email, String schoolCode);
     boolean existsByEmailAndTenant_SchoolCode(String email, String schoolCode);

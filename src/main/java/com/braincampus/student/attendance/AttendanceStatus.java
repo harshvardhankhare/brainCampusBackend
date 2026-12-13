@@ -1,8 +1,5 @@
 package com.braincampus.student.attendance;
-public enum AttendanceStatus {
 
-    PRESENT,
-    ABSENT,
-    LATE,
-    HALF_DAY
+public enum AttendanceStatus {
+    PRESENT, ABSENT, LATE, HALF_DAY, ON_LEAVE
 }
