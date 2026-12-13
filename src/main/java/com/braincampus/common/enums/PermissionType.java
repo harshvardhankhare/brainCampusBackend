@@ -1,6 +1,11 @@
 package com.braincampus.common.enums;
 public enum PermissionType {
 
+    CREATE_ATTENDANCE,
+    VIEW_ATTENDANCE,
+    UPDATE_ATTENDANCE,
+    CORRECT_ATTENDANCE,
+
     CREATE_STUDENT,
     UPDATE_STUDENT,
     DELETE_STUDENT,
