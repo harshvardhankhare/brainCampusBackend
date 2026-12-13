@@ -16,7 +16,7 @@ import java.time.LocalDate;
 public class ExpenseRequest {
 
     @NotBlank(message = "Category is required")
-    @Size(max = 100)
+    @Size(max = 100, message = "Category cannot exceed 100 characters")
     private String category;
 
     @NotNull(message = "Amount is required")
@@ -29,12 +29,12 @@ public class ExpenseRequest {
     @NotNull(message = "Expense date is required")
     private LocalDate expenseDate;
 
-    @Size(max = 500)
+    @Size(max = 500, message = "Description cannot exceed 500 characters")
     private String description;
 
     @NotNull(message = "Payment method is required")
     private ExpensePaymentMethod paymentMethod;
 
-    @Size(max = 100)
+    @Size(max = 100, message = "Reference number cannot exceed 100 characters")
     private String referenceNumber;
 }
