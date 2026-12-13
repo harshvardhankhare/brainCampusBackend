@@ -40,7 +40,7 @@ public class AuthController {
                 .httpOnly(true)
                 .secure(false) // true in production with HTTPS
                 .sameSite("Lax")
-                .path("/auth")
+                .path("/api/v1/auth")
                 .maxAge(Duration.ofDays(7))
                 .build();
 
@@ -147,7 +147,7 @@ public class AuthController {
                         .httpOnly(true)
                         .secure(false) // true in production with HTTPS
                         .sameSite("Lax")
-                        .path("/auth")
+                        .path("/api/v1/auth")
                         .maxAge(Duration.ofDays(7))
                         .build();
 
